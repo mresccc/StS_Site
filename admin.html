@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка - Редактирование</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .nav {
+            margin-bottom: 20px;
+        }
+        
+        .nav a {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        
+        .nav a:hover {
+            background-color: #218838;
+        }
+        
+        .add-person {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .add-person h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .add-person input {
+            padding: 10px;
+            width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        
+        .add-person button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .add-person button:hover {
+            background-color: #0056b3;
+        }
+        
+        .persons-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .person-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .person-item img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        
+        .person-info {
+            flex: 1;
+        }
+        
+        .person-info input {
+            padding: 8px;
+            width: 100%;
+            max-width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .person-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .btn-save {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-save:hover {
+            background-color: #218838;
+        }
+        
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .btn-delete:hover {
+            background-color: #c82333;
+        }
+        
+        .btn-upload {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .btn-upload:hover {
+            background-color: #0056b3;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .message {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Админка - Редактирование</h1>
+        
+        <div class="nav">
+            <a href="index.html">← Вернуться к списку</a>
+        </div>
+        
+        <div id="message" class="message" style="display: none;"></div>
+        
+        <div class="add-person">
+            <h2>Добавить нового человека</h2>
+            <input type="text" id="new-name" placeholder="Введите имя">
+            <button onclick="addPerson()">Добавить</button>
+        </div>
+        
+        <div id="loading" class="loading">Загрузка...</div>
+        <div id="persons-list" class="persons-list"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        async function loadPersons() {
+            try {
+                const response = await fetch(`${API_URL}/api/persons`);
+                if (!response.ok) throw new Error('Ошибка загрузки данных');
+                
+                const persons = await response.json();
+                displayPersons(persons);
+                
+                document.getElementById('loading').style.display = 'none';
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                showMessage(error.message, 'error');
+            }
+        }
+
+        function displayPersons(persons) {
+            const list = document.getElementById('persons-list');
+            list.innerHTML = '';
+            
+            persons.forEach(person => {
+                const item = document.createElement('div');
+                item.className = 'person-item';
+                item.id = `person-${person.id}`;
+                item.innerHTML = `
+                    <img src="${API_URL}${person.photo_url}" alt="${person.name}" id="img-${person.id}" onerror="this.src='${API_URL}/uploads/default.jpg'">
+                    <div class="person-info">
+                        <input type="text" value="${person.name}" id="name-${person.id}">
+                        <div class="person-actions">
+                            <button class="btn btn-save" onclick="updateName('${person.id}')">Сохранить имя</button>
+                            <button class="btn btn-upload" onclick="document.getElementById('file-${person.id}').click()">Загрузить фото</button>
+                            <button class="btn btn-delete" onclick="deletePerson('${person.id}')">Удалить</button>
+                            <input type="file" id="file-${person.id}" class="file-input" accept="image/*" onchange="uploadPhoto('${person.id}')">
+                        </div>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        async function addPerson() {
+            const nameInput = document.getElementById('new-name');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                showMessage('Введите имя', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/api/persons`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Ошибка добавления');
+                }
+                
+                showMessage('Человек успешно добавлен', 'success');
+                nameInput.value = '';
+                loadPersons();
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+        async function updateName(personId) {
+            const nameInput = document.getElementById(`name-${personId}`);
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                showMessage('Имя не может быть пустым', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/api/persons/${personId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Ошибка обновления');
+                }
+                
+                showMessage('Имя успешно обновлено', 'success');
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+        async function uploadPhoto(personId) {
+            const fileInput = document.getElementById(`file-${personId}`);
+            const file = fileInput.files[0];
+            
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch(`${API_URL}/api/persons/${personId}/photo`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Ошибка загрузки фото');
+                }
+                
+                const result = await response.json();
+                
+                // Обновляем изображение
+                const img = document.getElementById(`img-${personId}`);
+                img.src = `${API_URL}${result.photo_url}?t=${new Date().getTime()}`;
+                
+                showMessage('Фото успешно загружено', 'success');
+                fileInput.value = '';
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+        async function deletePerson(personId) {
+            if (!confirm('Вы уверены, что хотите удалить этого человека?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/api/persons/${personId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Ошибка удаления');
+                }
+                
+                showMessage('Человек успешно удален', 'success');
+                loadPersons();
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Загружаем данные при загрузке страницы
+        loadPersons();
+    </script>
+</body>
+</html>
